@@ -288,6 +288,32 @@ export const dbServer = {
     return res.recordset[0] as Cliente;
   },
 
+  async updateClienteIndicaciones(
+    id: string,
+    indicaciones: string | null,
+  ): Promise<Cliente> {
+    const pool = await getPool();
+    const schemaDisponible = await pool.request().query(
+      `SELECT COL_LENGTH('${SCHEMA}.clientes', 'indicaciones') AS longitud`,
+    );
+    if (schemaDisponible.recordset[0]?.longitud == null) {
+      throw new Error("Falta aplicar la migración de indicaciones de clientes.");
+    }
+    const texto = indicaciones?.trim() || null;
+    const res = await pool
+      .request()
+      .input("id", sql.UniqueIdentifier, id)
+      .input("indicaciones", sql.NVarChar(sql.MAX), texto)
+      .query(
+        `UPDATE ${SCHEMA}.clientes
+         SET indicaciones = @indicaciones, updated_at = SYSDATETIMEOFFSET()
+         OUTPUT INSERTED.*
+         WHERE id = @id`,
+      );
+    if (!res.recordset[0]) throw new Error("Cliente no encontrado.");
+    return res.recordset[0] as Cliente;
+  },
+
   async deleteClienteSiSinPedidos(id: string): Promise<boolean> {
     const pool = await getPool();
     const result = await pool.request()

@@ -1,12 +1,14 @@
 import { spawn } from "node:child_process";
-import { readdir } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import { read as readExcel, utils as excelUtils, type WorkBook } from "xlsx";
 import { getDwgRoots } from "@/lib/cad/zwcad";
 import { buildClientOpenInfo, buildClientOpenUrl, type ClientOpenInfo } from "@/lib/files/client-open";
 import { normalizarNumeroPedido } from "@/lib/pedido-numero";
 
 const EXCEL_EXTENSIONS = [".xlsx", ".xlsm", ".xls", ".xlsb"];
 const CACHE_TTL_MS = 30_000;
+const PERFIL_CACHE_TTL_MS = 5 * 60_000;
 
 export interface PedidoExcelFile {
   name: string;
@@ -24,6 +26,57 @@ interface FolderCacheEntry {
 }
 
 const folderCache = new Map<string, FolderCacheEntry>();
+const perfilCache = new Map<string, { expiresAt: number; perfiles: string[] }>();
+
+function normalizarTextoExcel(value: unknown): string {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLocaleUpperCase("es-ES");
+}
+
+function formatearPerfilRemolque(value: unknown): string | null {
+  const texto = String(value ?? "").trim().replace(/\s+/g, " ");
+  if (!texto) return null;
+  const tipo = texto.match(/^TIPO\s*0*(\d+)$/i);
+  return tipo ? `Tipo ${tipo[1].padStart(2, "0")}` : texto;
+}
+
+/**
+ * En las plantillas de remolques, la etiqueta PERFIL está en la columna B y
+ * su valor (TIPO 01, TIPO 02...) en la columna C. Se busca la etiqueta para
+ * soportar versiones en las que cambie el número de fila, manteniendo C como
+ * columna fuente exacta.
+ */
+export function extraerPerfilesRemolque(workbook: WorkBook): string[] {
+  const perfiles = new Set<string>();
+  for (const sheetName of workbook.SheetNames) {
+    const sheet = workbook.Sheets[sheetName];
+    if (!sheet) continue;
+    const range = excelUtils.decode_range(sheet["!ref"] ?? "A1:C80");
+    const lastRow = Math.min(range.e.r, 199);
+    for (let row = 0; row <= lastRow; row += 1) {
+      const etiqueta = sheet[excelUtils.encode_cell({ r: row, c: 1 })];
+      if (normalizarTextoExcel(etiqueta?.v) !== "PERFIL") continue;
+      const valor = sheet[excelUtils.encode_cell({ r: row, c: 2 })];
+      const perfil = formatearPerfilRemolque(valor?.v ?? valor?.w);
+      if (perfil) perfiles.add(perfil);
+    }
+  }
+  return [...perfiles].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+}
+
+async function perfilesDeArchivo(filePath: string): Promise<string[]> {
+  const now = Date.now();
+  const cached = perfilCache.get(filePath);
+  if (cached && cached.expiresAt > now) return cached.perfiles;
+  const data = await readFile(filePath);
+  const workbook = readExcel(data, { type: "buffer", cellFormula: false, cellText: true });
+  const perfiles = extraerPerfilesRemolque(workbook);
+  perfilCache.set(filePath, { expiresAt: now + PERFIL_CACHE_TTL_MS, perfiles });
+  return perfiles;
+}
 
 function assertPedidoSeguro(numeroPedido: string): string {
   const numero = normalizarNumeroPedido(numeroPedido);
@@ -122,6 +175,19 @@ export async function findExcelFilesForPedido(numeroPedido: string): Promise<Ped
   }
 
   return files;
+}
+
+export async function findPerfilesRemolqueForPedido(numeroPedido: string): Promise<string[]> {
+  const files = await findExcelFilesForPedido(numeroPedido);
+  const perfiles = new Set<string>();
+  for (const file of files) {
+    try {
+      for (const perfil of await perfilesDeArchivo(file.path)) perfiles.add(perfil);
+    } catch (error) {
+      console.warn(`[excel/perfil] No se pudo leer ${file.name}:`, error instanceof Error ? error.message : error);
+    }
+  }
+  return [...perfiles].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
 }
 
 async function spawnDetached(command: string, args: string[]): Promise<void> {

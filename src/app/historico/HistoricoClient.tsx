@@ -18,6 +18,7 @@ import { formatAlturaRemolque, formatFecha, formatMedida, formatNombreEmpresa } 
 import { familiaPuedeTenerExcel, getFamiliaDefinition } from "@/lib/familias";
 import { tipoRemolqueCanonico } from "@/lib/tipos-remolque";
 import { TIPOS_RECOGIDA_REMOLQUE } from "@/lib/recogida-remolque";
+import { textoPerfilRemolque, usePerfilesRemolque } from "@/lib/usePerfilesRemolque";
 import type {
   Familia,
   PedidoConRelaciones,
@@ -125,6 +126,10 @@ export function HistoricoClient({
   const isTrailers = definition.variante === "remolques";
   const activeSort = (searchParams.get("sort") as PedidoOrdenCampo | null) ?? "fecha";
   const direction: OrdenDireccion = searchParams.get("dir") === "asc" ? "asc" : "desc";
+  const { perfiles: perfilesRemolque, cargando: cargandoPerfiles } = usePerfilesRemolque(
+    pedidosPage.items.map((pedido) => pedido.numero_pedido),
+    isTrailers && pedidosPage.items.length > 0,
+  );
 
   const hrefWith = useCallback((changes: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -286,11 +291,12 @@ export function HistoricoClient({
           <p className="px-4 py-6 text-sm text-app-muted">No hay pedidos que coincidan.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[910px] table-fixed text-sm">
+            <table className="w-full min-w-[990px] table-fixed text-sm">
               <colgroup>
                 <col className="w-[98px]" />
                 <col className="w-[128px]" />
                 <col className="w-[80px]" />
+                {isTrailers && <col className="w-[80px]" />}
                 <col className="w-[120px]" />
                 {isTrailers && <col className="w-[60px]" />}
                 {isTrailers && <col className="w-[60px]" />}
@@ -304,6 +310,7 @@ export function HistoricoClient({
                   <SortTh campo="numero_pedido" activeField={activeSort} direction={direction} onSort={changeSort}>Nº Pedido</SortTh>
                   <SortTh campo="cliente" activeField={activeSort} direction={direction} onSort={changeSort}>Cliente</SortTh>
                   <SortTh campo="tipo" activeField={activeSort} direction={direction} onSort={changeSort}>Tipo</SortTh>
+                  {isTrailers && <Th>Perfil</Th>}
                   <Th>{definition.variante === "generic" ? "Datos técnicos" : "Medidas"}</Th>
                   {isTrailers && <SortTh campo="aguas" activeField={activeSort} direction={direction} onSort={changeSort}>Aguas</SortTh>}
                   {isTrailers && <SortTh campo="radio" activeField={activeSort} direction={direction} onSort={changeSort}>Radio</SortTh>}
@@ -330,6 +337,11 @@ export function HistoricoClient({
                       <td className="max-w-[150px] truncate px-3 py-3 text-app-muted">
                         <SearchHighlight text={isTrailers ? tipoRemolqueCanonico(pedido.tipo) || "—" : pedido.tipo ?? "—"} query={currentSearch} />
                       </td>
+                      {isTrailers && (
+                        <td className="whitespace-nowrap px-3 py-3 font-medium text-app-text">
+                          {textoPerfilRemolque(perfilesRemolque, pedido.numero_pedido, cargandoPerfiles)}
+                        </td>
+                      )}
                       <td className="max-w-[320px] truncate whitespace-nowrap px-3 py-3 text-app-text">
                         <SearchHighlight text={isDoors
                           ? [pedido.ancho, pedido.alto].map((value) => formatMedida(value) || "—").join(" × ")

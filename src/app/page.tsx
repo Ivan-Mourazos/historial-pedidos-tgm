@@ -27,6 +27,7 @@ import { formatAlturaRemolque, formatMedida, formatNombreEmpresa } from "@/lib/d
 import { ordenarFamilias } from "@/lib/familias";
 import { claveTipoRemolque, tipoRemolqueCanonico } from "@/lib/tipos-remolque";
 import { usaRecogidaRemolque } from "@/lib/recogida-remolque";
+import { textoPerfilRemolque, usePerfilesRemolque } from "@/lib/usePerfilesRemolque";
 import {
   buscarConCriteriosParciales,
   calcularDiferencias,
@@ -214,6 +215,10 @@ function BuscadorPageContent() {
     );
   }, [hayAlgunCriterio, pedidosFamilia, criterios, criteriosConCliente, clienteId]);
   const resultadosVisibles = resultadosLive.slice(0, limiteResultados);
+  const { perfiles: perfilesRemolque, cargando: cargandoPerfiles } = usePerfilesRemolque(
+    resultadosVisibles.map((pedido) => pedido.numero_pedido),
+    esRemolques && resultadosVisibles.length > 0,
+  );
 
   useEffect(() => {
     if (!familiasOrdenadas.length) return;
@@ -690,20 +695,22 @@ function BuscadorPageContent() {
               <table className={`w-full text-sm ${esBusquedaBaqueton ? "table-fixed" : "min-w-[720px]"}`}>
                 {esBusquedaBaqueton && (
                   <colgroup>
-                    <col className="w-[16%]" />
-                    <col className="w-[27%]" />
+                    <col className="w-[14%]" />
+                    <col className="w-[22%]" />
                     <col className="w-[12%]" />
+                    <col className="w-[10%]" />
                     <col className="w-[9%]" />
                     <col className="w-[9%]" />
                     <col className="w-[9%]" />
-                    <col className="w-[18%]" />
+                    <col className="w-[15%]" />
                   </colgroup>
                 )}
                 <thead>
                   <tr className="border-b border-[var(--border)]">
                     <Th>Nº PEDIDO</Th>
                     <Th>CLIENTE</Th>
-                    <Th>TIPO</Th>
+                    <Th>TRABAJO</Th>
+                    <Th>PERFIL</Th>
                     <Th>LARGO</Th>
                     <Th>ANCHO</Th>
                     <Th>ALTURA</Th>
@@ -781,6 +788,9 @@ function BuscadorPageContent() {
                               ? "text-amber-400 font-semibold"
                               : "text-app-muted"
                         }`}>{tipoRemolqueCanonico(pr.tipo) || "—"}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 font-medium text-app-text">
+                          {textoPerfilRemolque(perfilesRemolque, pr.numero_pedido, cargandoPerfiles)}
+                        </td>
                         {tdVal("largo", "largo", criterios.largo !== null)}
                         {tdVal("ancho", "ancho", criterios.ancho !== null)}
                         {tdAltura()}

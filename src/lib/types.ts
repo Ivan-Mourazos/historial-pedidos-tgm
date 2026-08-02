@@ -3,6 +3,7 @@ export interface Cliente {
   nombre: string;
   nombre_normalizado: string;
   codigo_cliente: string | null;
+  indicaciones: string | null;
   activo: boolean;
   created_at: string;
   updated_at: string;

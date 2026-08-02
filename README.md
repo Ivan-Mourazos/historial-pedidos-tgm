@@ -152,6 +152,13 @@ aplica antes de desplegar el código
 La migración añade ambas alturas y completa AR2600737 como 36 cm delante y
 46 cm detrás. Debe ejecutarla una cuenta con permisos DDL.
 
+Para guardar recordatorios generales como “radio 10” u “ollaos repartidos” en
+la ficha del cliente, aplica también
+[`db/migration-2026-08-02-indicaciones-clientes.sql`](db/migration-2026-08-02-indicaciones-clientes.sql).
+Estas indicaciones no sustituyen los datos de cada pedido. El perfil concreto
+del remolque (`Tipo 01`, `Tipo 02`...) se lee del Excel del pedido, en la columna
+C de la fila etiquetada como `PERFIL`.
+
 Las migraciones y la sincronización con RPS son compatibles con SQL Server 2014;
 la validación del JSON de campos flexibles se realiza en la aplicación.
 

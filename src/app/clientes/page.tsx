@@ -5,6 +5,7 @@ import { AbrirExcelButton } from "@/components/AbrirExcelButton";
 import { AbrirZwcadButton } from "@/components/AbrirZwcadButton";
 import {
   Banner,
+  Button,
   PageTitle,
   inputClass,
   modalOverlayClass,
@@ -24,6 +25,13 @@ const tagClass = {
   PUERTAS:   "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300",
 };
 
+function lineasIndicaciones(value: string | null | undefined): string[] {
+  return (value ?? "")
+    .split(/\r?\n/)
+    .map((linea) => linea.trim())
+    .filter(Boolean);
+}
+
 export default function ClientesPage() {
   const [clientes, setClientes] = useState<ClienteConPedidos[]>([]);
   const [pedidos, setPedidos] = useState<PedidoConRelaciones[]>([]);
@@ -31,6 +39,9 @@ export default function ClientesPage() {
   const [error, setError] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [verComentario, setVerComentario] = useState<PedidoConRelaciones | null>(null);
+  const [editandoIndicaciones, setEditandoIndicaciones] = useState<ClienteConPedidos | null>(null);
+  const [textoIndicaciones, setTextoIndicaciones] = useState("");
+  const [guardandoIndicaciones, setGuardandoIndicaciones] = useState(false);
 
   useEffect(() => {
     if (!verComentario) return;
@@ -61,13 +72,42 @@ export default function ClientesPage() {
 
   const clientesFiltrados = clientes.filter((c) => {
     const query = busqueda.toLowerCase().trim();
-    return c.nombre.toLowerCase().includes(query) || (c.codigo_cliente ?? "").toLowerCase().includes(query);
+    return c.nombre.toLowerCase().includes(query)
+      || (c.codigo_cliente ?? "").toLowerCase().includes(query)
+      || (c.indicaciones ?? "").toLowerCase().includes(query);
   });
 
   function toggle(id: string) {
     setClientes((prev) =>
       prev.map((c) => (c.id === id ? { ...c, expandido: !c.expandido } : c)),
     );
+  }
+
+  function abrirIndicaciones(cliente: ClienteConPedidos) {
+    setEditandoIndicaciones(cliente);
+    setTextoIndicaciones(cliente.indicaciones ?? "");
+  }
+
+  async function guardarIndicaciones() {
+    if (!editandoIndicaciones || guardandoIndicaciones) return;
+    setGuardandoIndicaciones(true);
+    setError(null);
+    try {
+      const actualizado = await dbService.updateClienteIndicaciones(
+        editandoIndicaciones.id,
+        lineasIndicaciones(textoIndicaciones).join("\n"),
+      );
+      setClientes((prev) => prev.map((cliente) => (
+        cliente.id === actualizado.id
+          ? { ...cliente, indicaciones: actualizado.indicaciones }
+          : cliente
+      )));
+      setEditandoIndicaciones(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudieron guardar las indicaciones.");
+    } finally {
+      setGuardandoIndicaciones(false);
+    }
   }
 
   return (
@@ -82,7 +122,7 @@ export default function ClientesPage() {
       <div className="mb-4">
         <input
           className={`${inputClass} max-w-xs`}
-          placeholder="Buscar por código o nombre…"
+          placeholder="Buscar por código, nombre o indicación…"
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
         />
@@ -99,33 +139,62 @@ export default function ClientesPage() {
               style={{ boxShadow: "var(--shadow-sm)" }}
             >
               {/* Cabecera */}
-              <button
-                className="flex w-full items-center justify-between px-3 py-2.5 text-left transition-colors hover:bg-surface-2/70"
-                onClick={() => toggle(c.id)}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="font-medium text-app-text">{formatNombreEmpresa(c.nombre)}</span>
-                  {c.codigo_cliente && <span className="font-mono text-xs font-semibold text-brand">{c.codigo_cliente}</span>}
-                  {!c.activo && (
-                    <span className="rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-app-muted">
-                      Inactivo
+              <div className="flex items-stretch">
+                <button
+                  className="flex min-w-0 flex-1 items-center justify-between px-3 py-2.5 text-left transition-colors hover:bg-surface-2/70"
+                  onClick={() => toggle(c.id)}
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="truncate font-medium text-app-text">{formatNombreEmpresa(c.nombre)}</span>
+                    {c.codigo_cliente && <span className="shrink-0 font-mono text-xs font-semibold text-brand">{c.codigo_cliente}</span>}
+                    {c.indicaciones && (
+                      <span className="shrink-0 rounded-full bg-sky-400/15 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300">
+                        {lineasIndicaciones(c.indicaciones).length}{" "}
+                        {lineasIndicaciones(c.indicaciones).length === 1 ? "indicación" : "indicaciones"}
+                      </span>
+                    )}
+                    {!c.activo && (
+                      <span className="rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-xs text-app-muted">
+                        Inactivo
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3 pl-3">
+                    <span className="text-sm text-app-muted">
+                      {c.pedidos.length}{" "}
+                      {c.pedidos.length === 1 ? "pedido" : "pedidos"}
                     </span>
-                  )}
+                    <span
+                      className={`text-xs text-app-muted transition-transform duration-200 ${
+                        c.expandido ? "rotate-180" : ""
+                      }`}
+                    >
+                      ▼
+                    </span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => abrirIndicaciones(c)}
+                  className="m-1.5 ml-0 inline-flex h-8 shrink-0 items-center rounded-[10px] border border-sky-400/20 bg-sky-400/10 px-2.5 text-xs font-semibold text-sky-700 transition-colors hover:bg-sky-400/20 dark:text-sky-300"
+                  title={`Editar indicaciones habituales de ${formatNombreEmpresa(c.nombre)}`}
+                >
+                  Indicaciones
+                </button>
+              </div>
+
+              {c.indicaciones && (
+                <div className="border-t border-sky-400/15 bg-sky-400/5 px-3 py-2 text-sm text-app-text">
+                  <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-sky-700 dark:text-sky-300">
+                    Indicaciones habituales
+                  </p>
+                  <ul className="list-disc space-y-0.5 pl-5">
+                    {lineasIndicaciones(c.indicaciones).map((indicacion, index) => (
+                      <li key={`${index}-${indicacion}`} className="leading-5">{indicacion}</li>
+                    ))}
+                  </ul>
                 </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  <span className="text-sm text-app-muted">
-                    {c.pedidos.length}{" "}
-                    {c.pedidos.length === 1 ? "pedido" : "pedidos"}
-                  </span>
-                  <span
-                    className={`text-xs text-app-muted transition-transform duration-200 ${
-                      c.expandido ? "rotate-180" : ""
-                    }`}
-                  >
-                    ▼
-                  </span>
-                </div>
-              </button>
+              )}
 
               {/* Pedidos expandidos */}
               {c.expandido && c.pedidos.length > 0 && (
@@ -243,6 +312,46 @@ export default function ClientesPage() {
             <p className="max-h-[55vh] overflow-y-auto whitespace-pre-wrap break-words rounded-[12px] border border-[var(--border)] bg-surface-2/45 p-3 text-sm leading-6 text-app-text">
               {verComentario.observaciones}
             </p>
+          </div>
+        </div>
+      )}
+
+      {editandoIndicaciones && (
+        <div
+          className={`${modalOverlayClass} flex items-center justify-center`}
+          onClick={() => !guardandoIndicaciones && setEditandoIndicaciones(null)}
+        >
+          <div
+            aria-labelledby="cliente-indicaciones-title"
+            aria-modal="true"
+            className={`${modalPanelClass} max-w-[540px] p-4`}
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+          >
+            <h2 id="cliente-indicaciones-title" className="text-[15px] font-semibold tracking-tight text-app-text">
+              Indicaciones habituales
+            </h2>
+            <p className="mt-1 text-xs leading-5 text-app-muted">
+              {formatNombreEmpresa(editandoIndicaciones.nombre)} · Son una guía general; comprueba siempre los datos concretos de cada pedido.
+            </p>
+            <p className="mt-2 text-xs font-medium text-sky-700 dark:text-sky-300">
+              Escribe una indicación por línea.
+            </p>
+            <textarea
+              autoFocus
+              className={`${inputClass} mt-3 min-h-32 resize-y`}
+              value={textoIndicaciones}
+              onChange={(event) => setTextoIndicaciones(event.target.value)}
+              placeholder={"Radio 10\nOllaos repartidos\nMandar goma suelta"}
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <Button variant="secondary" disabled={guardandoIndicaciones} onClick={() => setEditandoIndicaciones(null)}>
+                Cancelar
+              </Button>
+              <Button disabled={guardandoIndicaciones} onClick={() => void guardarIndicaciones()}>
+                {guardandoIndicaciones ? "Guardando…" : "Guardar"}
+              </Button>
+            </div>
           </div>
         </div>
       )}

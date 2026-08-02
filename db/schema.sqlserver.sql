@@ -13,6 +13,7 @@ CREATE TABLE historico.clientes
     nombre NVARCHAR(255) NOT NULL,
     nombre_normalizado NVARCHAR(255) NOT NULL,
     codigo_cliente NVARCHAR(50) NULL,
+    indicaciones NVARCHAR(MAX) NULL,
     -- nombre en minúsculas sin espacios extra
     activo BIT NOT NULL DEFAULT 1,
     created_at DATETIMEOFFSET NOT NULL DEFAULT SYSDATETIMEOFFSET(),
