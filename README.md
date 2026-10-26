@@ -43,7 +43,7 @@ Para localizar pedidos con ZWCAD/Excel desde los botones de la web, añade tambi
 
 ```env
 ZWCAD_DWG_ROOTS=/mnt/oftecnica
-ZWCAD_CLIENT_ROOTS=\\stinkor\oftecnica
+ZWCAD_CLIENT_ROOTS=\\toldosgomez.local\DFS_POL\oftecnica
 TGM_CLIENT_OPEN_URL_TEMPLATE=tgm-pedidos://open?kind={kind}&path={path}
 ZWCAD_EXE=
 ```
@@ -57,9 +57,9 @@ En el servidor Linux de producción, `ZWCAD_DWG_ROOTS` debe ser la ruta montada
 por IT, por ejemplo `/mnt/oftecnica`. Como el programa ZWCAD/Excel está en el
 PC Windows del usuario y no en el servidor Linux, configura también
 `ZWCAD_CLIENT_ROOTS` con la ruta equivalente de red, por ejemplo
-`\\stinkor\oftecnica`. La app convierte entonces
+`\\toldosgomez.local\DFS_POL\oftecnica`. La app convierte entonces
 `/mnt/oftecnica/2026/AR2600000.xlsm` en
-`\\stinkor\oftecnica\2026\AR2600000.xlsm`.
+`\\toldosgomez.local\DFS_POL\oftecnica\2026\AR2600000.xlsm`.
 
 En Windows local, si `ZWCAD_EXE` queda vacío, Windows abrirá el archivo con la
 aplicación asociada a `.dwg`; si no, indica la ruta del ejecutable de ZWCAD. En
@@ -79,16 +79,18 @@ carpeta.
 Como alternativa, desde una copia local completa del proyecto:
 
 ```powershell
-& powershell.exe -ExecutionPolicy Bypass -File "$(Resolve-Path '.\tools\install-tgm-open-protocol.ps1')" -AllowedRoots "\\STINKOR\Oftecnica"
+& powershell.exe -ExecutionPolicy Bypass -File "$(Resolve-Path '.\tools\install-tgm-open-protocol.ps1')"
 ```
 
 Si se quiere forzar un ejecutable concreto de ZWCAD en el PC:
 
 ```powershell
-& powershell.exe -ExecutionPolicy Bypass -File "$(Resolve-Path '.\tools\install-tgm-open-protocol.ps1')" -AllowedRoots "\\STINKOR\Oftecnica" -ZwcadExe "C:\Program Files\ZWSOFT\ZWCAD 2025\ZWCAD.exe"
+& powershell.exe -ExecutionPolicy Bypass -File "$(Resolve-Path '.\tools\install-tgm-open-protocol.ps1')" -ZwcadExe "C:\Program Files\ZWSOFT\ZWCAD 2025\ZWCAD.exe"
 ```
 
-El handler valida la carpeta y la extensión antes de abrir el archivo. También
+El handler valida la carpeta y la extensión antes de abrir el archivo. Por defecto admite Oficina Tecnica con sus
+tres nombres: `\\toldosgomez.local\DFS_POL\oftecnica` (la unidad Y:), `\\192.168.0.128\Oftecnica` y el antiguo
+`\\stinkor\oftecnica`, que el 26/10/2026 ya no respondía. También
 registra el protocolo antiguo `zwcad-open` para no romper enlaces existentes.
 Si no está instalado, los botones copian la ruta UNC al portapapeles como
 respaldo. El log del PC queda en `%LOCALAPPDATA%\TGM-Pedidos\open.log`.

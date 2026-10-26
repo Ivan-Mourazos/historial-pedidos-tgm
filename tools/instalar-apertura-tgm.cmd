@@ -8,7 +8,8 @@ if not exist "%INSTALLER%" (
   exit /b 1
 )
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%INSTALLER%" -AllowedRoots "\\STINKOR\Oftecnica" %*
+rem Sin -AllowedRoots: valen las carpetas del instalador (DFS, IP y el antiguo STINKOR).
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%INSTALLER%" %*
 if errorlevel 1 (
   echo.
   echo No se pudo instalar la apertura de archivos TGM.

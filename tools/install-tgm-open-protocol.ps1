@@ -1,7 +1,9 @@
 param(
   [string]$ZwcadExe = "",
   [string]$ExcelExe = "",
-  [string[]]$AllowedRoots = @("\\stinkor\oftecnica"),
+  # Oficina Tecnica con sus tres nombres: el de DFS (la unidad Y:, el que responde siempre), el servidor por IP y el
+  # antiguo \\stinkor, que el 26/10/2026 ya no respondía (los DWG de borradores no se abrían: «no se encuentra el archivo»).
+  [string[]]$AllowedRoots = @("\\toldosgomez.local\DFS_POL\oftecnica", "\\192.168.0.128\Oftecnica", "\\stinkor\oftecnica"),
   [string]$InstallDir = "",
   [switch]$SkipRegistration
 )
@@ -128,5 +130,5 @@ if ($SkipRegistration) {
 Write-Host "Carpetas permitidas: $($AllowedRoots -join '; ')"
 Write-Host "Handler: $handlerPath"
 Write-Host "Log: $logPath"
-Write-Host "Prueba CAD: tgm-pedidos://open?kind=cad&path=%5C%5Cstinkor%5Coftecnica%5C2026%5CAR2603022.dwg"
-Write-Host "Prueba Excel: tgm-pedidos://open?kind=excel&path=%5C%5Cstinkor%5Coftecnica%5C2026%5CAR2603022.xlsm"
+Write-Host "Prueba CAD: tgm-pedidos://open?kind=cad&path=%5C%5Ctoldosgomez.local%5CDFS_POL%5Coftecnica%5C2026%5CAR2603022.dwg"
+Write-Host "Prueba Excel: tgm-pedidos://open?kind=excel&path=%5C%5Ctoldosgomez.local%5CDFS_POL%5Coftecnica%5C2026%5CAR2603022.xlsm"
