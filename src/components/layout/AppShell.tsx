@@ -5,12 +5,21 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
 const NAV = [
-  { href: "/", label: "Buscador" },
-  { href: "/historico", label: "Histórico" },
-  { href: "/pendientes", label: "Pendientes RPS" },
-  { href: "/clientes", label: "Clientes" },
-  { href: "/tecnicos", label: "Técnicos" },
+  [
+    { href: "/", label: "Buscador" },
+    { href: "/historico", label: "Histórico" },
+    { href: "/pendientes", label: "Pendientes RPS" },
+  ],
+  [
+    { href: "/clientes", label: "Clientes" },
+    { href: "/tecnicos", label: "Técnicos" },
+  ],
 ];
+
+const HEADER_PILL =
+  "inline-flex h-9 shrink-0 items-center justify-center rounded-full border text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-text";
+const HEADER_SURFACE =
+  "border-app-border bg-surface text-app-text dark:border-(--border-strong) dark:bg-surface-2";
 
 function SunIcon() {
   return (
@@ -83,69 +92,63 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <a href="#contenido-principal" className="sr-only z-[100] rounded bg-surface px-3 py-2 text-app-text focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Saltar al contenido
       </a>
-      {/* Header */}
-      <header
-        className="sticky top-0 z-30 border-b border-white/10 bg-surface/75 backdrop-blur-2xl"
-        style={{
-          boxShadow: "var(--shadow-sm)",
-        }}
-      >
-        {/* Línea superior naranja — solo en modo oscuro */}
-        <div className="hidden dark:block h-px bg-gradient-to-r from-transparent via-[var(--brand)] to-transparent opacity-40" />
-
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5">
+      <header className="sticky top-0 z-30 bg-app-bg">
+        <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-2 min-[54rem]:grid-cols-[auto_1fr_auto]">
           {/* Logo */}
           <div
             aria-label="TGM Pedidos"
-            className="-my-1.5 h-10 w-[140px] shrink-0 bg-[url('/tgm-pedidos-claro.PNG')] bg-contain bg-center bg-no-repeat dark:bg-[url('/rgm-pedidos-oscuro.PNG')]"
+            className="col-start-1 row-start-1 h-9 w-[140px] bg-[url('/tgm-pedidos-claro.PNG')] bg-contain bg-left bg-no-repeat dark:bg-[url('/rgm-pedidos-oscuro.PNG')]"
             role="img"
           />
 
-          {/* Nav */}
-          <nav className="flex flex-1 flex-wrap gap-1">
-            {NAV.map((item) => {
-              const active =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-brand text-white shadow-sm"
-                      : "text-app-muted hover:bg-surface-2/80 hover:text-app-text"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+          <nav aria-label="Principal" className="col-span-2 col-start-1 row-start-2 flex flex-wrap items-center gap-y-1 min-[54rem]:col-span-1 min-[54rem]:col-start-2 min-[54rem]:row-start-1">
+            {NAV.map((group) => (
+              <ul key={group[0].href} className="flex flex-wrap items-center gap-1 sm:[&+ul]:ml-3 sm:[&+ul]:before:mr-2 sm:[&+ul]:before:h-3 sm:[&+ul]:before:w-px sm:[&+ul]:before:bg-(--border-strong)">
+                {group.map((item) => {
+                  const active =
+                    item.href === "/"
+                      ? pathname === "/"
+                      : pathname.startsWith(item.href);
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={`${HEADER_PILL} px-2 font-medium sm:px-3 ${
+                          active
+                            ? HEADER_SURFACE
+                            : "border-transparent text-app-muted hover:bg-surface-2 hover:text-app-text"
+                        }`}
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ))}
           </nav>
 
-          <Link
-            href="/nuevo"
-            className={`inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors ${
-              pathname.startsWith("/nuevo")
-                ? "border-orange-500 bg-brand text-white shadow-sm"
-                : "border-orange-200/80 bg-orange-50/80 text-orange-700 shadow-sm ring-1 ring-black/5 hover:bg-orange-100 dark:border-orange-400/25 dark:bg-orange-400/10 dark:text-orange-200 dark:ring-white/10 dark:hover:border-orange-400/35 dark:hover:bg-orange-400/15"
-            }`}
-          >
-            <PlusIcon />
-            <span className="hidden sm:inline">Nuevo pedido</span>
-          </Link>
+          <div className="col-start-2 row-start-1 flex items-center gap-2 min-[54rem]:col-start-3">
+            <Link
+              href="/nuevo"
+              aria-current={pathname.startsWith("/nuevo") ? "page" : undefined}
+              className={`${HEADER_PILL} ${HEADER_SURFACE} w-9 gap-1.5 font-semibold hover:border-(--border-strong) aria-[current=page]:underline aria-[current=page]:underline-offset-3 sm:w-auto sm:px-3 dark:hover:border-app-muted`}
+            >
+              <PlusIcon />
+              <span className="sr-only sm:not-sr-only">Nuevo pedido</span>
+            </Link>
 
-          {/* Toggle dark mode */}
-          <button
-            onClick={toggleDark}
-            aria-label="Cambiar tema claro u oscuro"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-app-muted transition-colors hover:bg-surface-2/80 hover:text-brand"
-          >
-            <span className="dark:hidden"><MoonIcon /></span>
-            <span className="hidden dark:inline"><SunIcon /></span>
-          </button>
+            <button
+              type="button"
+              onClick={toggleDark}
+              aria-label="Cambiar tema claro u oscuro"
+              className={`${HEADER_PILL} ${HEADER_SURFACE} w-9 hover:border-(--border-strong) dark:hover:border-app-muted`}
+            >
+              <span className="dark:hidden"><MoonIcon /></span>
+              <span className="hidden dark:inline"><SunIcon /></span>
+            </button>
+          </div>
         </div>
       </header>
 
