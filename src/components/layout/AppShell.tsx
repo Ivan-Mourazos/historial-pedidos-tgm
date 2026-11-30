@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 const NAV = [
@@ -63,9 +63,46 @@ function ArrowUpIcon() {
   );
 }
 
+type Pildora = { x: number; y: number; w: number; h: number; lista: boolean };
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [showBackTop, setShowBackTop] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const [pildora, setPildora] = useState<Pildora | null>(null);
+
+  // La pestaña actual se desliza de una a otra, como en CoordinaOT: se mide la
+  // pestaña con aria-current y una sola píldora, debajo de todas, viaja hasta
+  // ella. La primera vez se coloca sin animar; a partir de ahí, se desliza.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    let frame = 0;
+    const colocar = () => {
+      const elegida = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!elegida || !elegida.offsetWidth) {
+        setPildora(null);
+        return;
+      }
+      const a = elegida.getBoundingClientRect();
+      const c = nav.getBoundingClientRect();
+      const x = a.left - c.left;
+      const y = a.top - c.top;
+      setPildora((antes) => ({ x, y, w: a.width, h: a.height, lista: antes !== null }));
+    };
+    const pedir = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(colocar);
+    };
+    colocar();
+    const tamano = new ResizeObserver(pedir);
+    tamano.observe(nav);
+    document.fonts?.ready.then(pedir).catch(() => {});
+    return () => {
+      cancelAnimationFrame(frame);
+      tamano.disconnect();
+    };
+  }, [pathname]);
 
   useEffect(() => {
     function handleScroll() {
@@ -101,7 +138,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             role="img"
           />
 
-          <nav aria-label="Principal" className="col-span-2 col-start-1 row-start-2 flex flex-wrap items-center gap-y-1 min-[54rem]:col-span-1 min-[54rem]:col-start-2 min-[54rem]:row-start-1">
+          <nav ref={navRef} aria-label="Principal" className="relative isolate col-span-2 col-start-1 row-start-2 flex flex-wrap items-center gap-y-1 min-[54rem]:col-span-1 min-[54rem]:col-start-2 min-[54rem]:row-start-1">
+            {pildora && (
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute left-0 top-0 -z-10 rounded-full border ${HEADER_SURFACE} ${
+                  pildora.lista
+                    ? "transition-[transform,width,height] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
+                    : ""
+                }`}
+                style={{
+                  transform: `translate(${pildora.x}px, ${pildora.y}px)`,
+                  width: pildora.w,
+                  height: pildora.h,
+                }}
+              />
+            )}
             {NAV.map((group) => (
               <ul key={group[0].href} className="flex flex-wrap items-center gap-1 sm:[&+ul]:ml-3 sm:[&+ul]:before:mr-2 sm:[&+ul]:before:h-3 sm:[&+ul]:before:w-px sm:[&+ul]:before:bg-(--border-strong)">
                 {group.map((item) => {
@@ -116,7 +168,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         aria-current={active ? "page" : undefined}
                         className={`${HEADER_PILL} px-2 font-medium sm:px-3 ${
                           active
-                            ? HEADER_SURFACE
+                            ? pildora
+                              ? "border-transparent text-app-text"
+                              : HEADER_SURFACE
                             : "border-transparent text-app-muted hover:bg-surface-2 hover:text-app-text"
                         }`}
                       >
